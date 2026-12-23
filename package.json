@@ -6,7 +6,8 @@
     "build": "tsc && esbuild src/main.ts --bundle --external:obsidian --format=cjs --target=es2020 --outfile=main.js",
     "test": "vitest",
     "lint": "biome lint src tests",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "package": "pnpm build && mkdir -p dist/persian-tasks && cp main.js manifest.json styles.css THIRD-PARTY.txt dist/persian-tasks/ && cd dist && zip -q ../persian-tasks-1.0.0.zip persian-tasks/main.js persian-tasks/styles.css persian-tasks/manifest.json persian-tasks/THIRD-PARTY.txt"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4"
