@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { it, expect, vi } from "vitest";
+import { TFile, type App, type WorkspaceLeaf } from "obsidian";
+import { Index } from "../src/vault";
+import Tasks, { Agenda } from "../src/main";
+vi.mock("obsidian", () => ({
+  TFile: class {},
+  Plugin: class {},
+  PluginSettingTab: class {},
+  ItemView: class {
+    contentEl = document.createElement("div");
+  },
+}));
+const day = "2025-03-21",
+  path = "Daily/" + day + ".md",
+  p = { folder: "Daily", name: "Daily", fa: false };
+function setup() {
+  const file = Object.assign(new TFile(), { path });
+  const lines = Array.from({ length: 51 }, (_, i) => "- [ ] Task " + i);
+  const content = lines.join("\n");
+  const item = (line: number) => ({ task: " ", position: { start: { line } } });
+  const vault = {
+    getAbstractFileByPath: () => file,
+    read: vi.fn(async () => content),
+    process: vi.fn(async (_: TFile, cb: (s: string) => string) => cb(content)),
+    create: vi.fn(),
+  };
+  const app = {
+    vault,
+    metadataCache: {
+      getFileCache: () => ({
+        listItems: [item(0), ...lines.map((_, n) => item(n))],
+      }),
+    },
+  } as unknown as App;
+  const index = new Index(app, () => {});
+  index.profile = p;
+  return { index, file, vault, content, app };
+}
+it("drops in-flight reads on profile switch and rename", async () => {
+  const { index, file } = setup();
+  const first = index.update(file);
+  index.reset();
+  await first;
+  expect(index.rows.size).toBe(0);
+  index.profile = p;
+  const second = index.update(file);
+  index.drop(path);
+  await second;
+  expect(index.rows.size).toBe(0);
+});
+it("checks permissions again inside process and refuses creation races", async () => {
+  const { index, file, vault, content } = setup();
+  await index.update(file);
+  const row = index.rows.get(path)?.[0];
+  if (!row) throw Error();
+  vault.process.mockImplementationOnce(async (_, cb) => {
+    index.readonlyMode = true;
+    return cb(content);
+  });
+  await expect(index.change(row)).rejects.toThrow();
+  index.readonlyMode = false;
+  await expect(index.add(p, day, "x", null)).rejects.toThrow();
+  expect(vault.create).not.toHaveBeenCalled();
+  await index.add(p, day, "ok", file);
+  expect(await vault.process.mock.results[1].value).toBe(
+    content + "\n- [ ] ok\n",
+  );
+});
+it("renders two pages, RTL, and the day progress", async () => {
+  function create(
+    this: HTMLElement,
+    tag: string,
+    opts: {
+      text?: string;
+      cls?: string;
+      attr?: Record<string, string>;
+      type?: string;
+    } = {},
+  ) {
+    const el = document.createElement(tag);
+    el.textContent = opts.text ?? "";
+    el.className = opts.cls ?? "";
+    for (const [k, v] of Object.entries(opts.attr ?? {})) el.setAttribute(k, v);
+    if (opts.type) el.setAttribute("type", opts.type);
+    this.append(el);
+    return el;
+  }
+  Object.assign(HTMLElement.prototype, {
+    createEl: create,
+    createSpan: function (this: HTMLElement, o: object) {
+      return create.call(this, "span", o);
+    },
+    createDiv: function (this: HTMLElement, cls: string) {
+      return create.call(this, "div", { cls });
+    },
+    empty: function (this: HTMLElement) {
+      this.replaceChildren();
+    },
+    addClass: function (this: HTMLElement, c: string) {
+      this.classList.add(c);
+    },
+  });
+  const { app, index, file, vault } = setup();
+  await index.update(file);
+  const host = new Tasks(app, {} as never);
+  host.index = index;
+  host.today = day;
+  host.config.fa = false;
+  host.config.profiles = [p];
+  const view = new Agenda({} as WorkspaceLeaf, host, false);
+  view.draw();
+  const r = view.contentEl;
+  expect(r.querySelectorAll(".pt-row")).toHaveLength(50);
+  Array.from(r.querySelectorAll("button"))
+    .find((b) => b.textContent === "Next")
+    ?.click();
+  expect(r.querySelectorAll(".pt-row")).toHaveLength(1);
+  vault.read.mockResolvedValueOnce("- [ ] a\n- [x] b");
+  await index.update(file);
+  host.config.fa = true;
+  const sidebar = new Agenda({} as WorkspaceLeaf, host, true);
+  sidebar.draw();
+  expect(sidebar.contentEl.dir).toBe("rtl");
+  expect(sidebar.contentEl.querySelector("progress")?.position).toBe(0.5);
+  expect(vault.process).not.toHaveBeenCalled();
+});
