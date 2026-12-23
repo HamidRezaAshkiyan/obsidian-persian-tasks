@@ -8,12 +8,14 @@ import {
   type Profile,
   type Task,
 } from "./domain";
+
 export type Row = Task & {
   file: TFile;
   path: string;
   snapshot: string;
   profile: Profile;
 };
+
 export class Index {
   rows = new Map<string, Row[]>();
   pending = new Map<string, symbol>();
@@ -21,14 +23,17 @@ export class Index {
   profile?: Profile;
   readonlyMode = false;
   timer?: number;
+
   constructor(
     public app: App,
     public render: () => void,
   ) {}
+
   refresh() {
     window.clearTimeout(this.timer);
     this.timer = window.setTimeout(this.render, 80);
   }
+
   reset(profile?: Profile) {
     this.rows.clear();
     this.pending.clear();
@@ -42,12 +47,14 @@ export class Index {
       if (file instanceof TFile) void this.update(file);
     this.render();
   }
+
   drop(path: string) {
     this.pending.delete(path);
     this.errors.delete(path);
     this.rows.delete(path);
     this.refresh();
   }
+
   async update(file: TFile) {
     const profile = this.profile,
       path = file.path,
@@ -84,6 +91,7 @@ export class Index {
       }
     }
   }
+
   guard(profile: Profile, path: string, file: TFile | null) {
     if (
       this.readonlyMode ||
@@ -94,6 +102,7 @@ export class Index {
     )
       throw Error("Conflict");
   }
+
   async change(row: Row) {
     const { file, path, profile } = row;
     this.guard(profile, path, file);
@@ -103,6 +112,7 @@ export class Index {
     });
     await this.update(file);
   }
+
   async add(profile: Profile, day: string, text: string, file: TFile | null) {
     const path = pathFor(profile, day);
     this.guard(profile, path, file);

@@ -24,8 +24,10 @@ import {
   type Profile,
 } from "./domain";
 import { Index, type Row } from "./vault";
+
 const dashboard = "persian-tasks-agenda",
   panel = "persian-tasks-day";
+
 const groups = {
   overdue: ["Overdue", "عقب‌افتاده"],
   ready: ["Today / ready", "امروز / آماده"],
@@ -35,11 +37,13 @@ const groups = {
   completed: ["Completed", "انجام‌شده"],
   review: ["Check dates", "بررسی تاریخ‌ها"],
 } as const;
+
 function button(parent: HTMLElement, label: string, action: () => void) {
   const b = parent.createEl("button", { text: label });
   b.onclick = action;
   return b;
 }
+
 function select(
   parent: HTMLElement,
   label: string,
@@ -52,6 +56,7 @@ function select(
   s.value = value;
   s.onchange = () => change(s.value);
 }
+
 export default class Tasks extends Plugin {
   config = {
     profiles: [] as Profile[],
@@ -67,15 +72,18 @@ export default class Tasks extends Plugin {
       : this.t("Tasks dashboard", "داشبورد کارها");
   today = now();
   views = new Set<Agenda>();
+
   render() {
     for (const v of this.views) v.draw();
   }
+
   async save() {
     this.index.readonlyMode = this.config.read;
     this.index.reset(this.config.profiles[this.config.active]);
     this.render();
     await this.saveData(this.config);
   }
+
   async show(day: boolean) {
     const w = this.app.workspace,
       type = day ? panel : dashboard;
@@ -87,6 +95,7 @@ export default class Tasks extends Plugin {
       await w.revealLeaf(leaf);
     }
   }
+
   capture(day: string) {
     const p = this.index.profile;
     if (!p || this.config.read) {
@@ -131,6 +140,7 @@ export default class Tasks extends Plugin {
     modal.open();
     input.focus();
   }
+
   conflict() {
     new Notice(
       this.t(
@@ -139,6 +149,7 @@ export default class Tasks extends Plugin {
       ),
     );
   }
+
   async onload() {
     Object.assign(this.config, await this.loadData());
     this.index.readonlyMode = this.config.read;
@@ -200,6 +211,7 @@ export default class Tasks extends Plugin {
     this.registerInterval(window.setInterval(tick, 10000));
     this.registerDomEvent(document, "visibilitychange", tick);
   }
+
   onunload() {
     this.index.reset();
     this.views.clear();
@@ -207,93 +219,101 @@ export default class Tasks extends Plugin {
       this.app.workspace.detachLeavesOfType(type);
   }
 }
+
 class Settings extends PluginSettingTab {
   constructor(public host: Tasks) {
     super(host.app, host);
   }
+
   display() {
-    const { containerEl: r, host: h } = this,
-      { config: c, t } = h;
-    r.empty();
-    r.dir = c.fa ? "rtl" : "ltr";
+    const { containerEl: container, host: plugin } = this,
+      { config: settings, t } = plugin;
+    container.empty();
+    container.dir = settings.fa ? "rtl" : "ltr";
     const save = () => {
-      void h.save();
+      void plugin.save();
       this.display();
     };
-    new Setting(r).setName("فارسی").addToggle((b) =>
-      b.setValue(c.fa).onChange((v) => {
-        c.fa = v;
+    new Setting(container).setName("فارسی").addToggle((b) =>
+      b.setValue(settings.fa).onChange((v) => {
+        settings.fa = v;
         save();
       }),
     );
-    new Setting(r).setName(t("Read only", "فقط خواندنی")).addToggle((b) =>
-      b.setValue(c.read).onChange((v) => {
-        c.read = v;
-        save();
-      }),
-    );
-    c.profiles.forEach(
-      (p, i) =>
-        void new Setting(r)
-          .setName(p.name)
-          .setDesc(pathFor(p, now()))
+    new Setting(container)
+      .setName(t("Read only", "فقط خواندنی"))
+      .addToggle((b) =>
+        b.setValue(settings.read).onChange((v) => {
+          settings.read = v;
+          save();
+        }),
+      );
+    settings.profiles.forEach(
+      (profile, profileIndex) =>
+        void new Setting(container)
+          .setName(profile.name)
+          .setDesc(pathFor(profile, now()))
           .addButton((b) =>
             b
               .setButtonText(
-                i === c.active ? t("Active", "فعال") : t("Select", "انتخاب"),
+                profileIndex === settings.active
+                  ? t("Active", "فعال")
+                  : t("Select", "انتخاب"),
               )
               .onClick(() => {
-                c.active = i;
+                settings.active = profileIndex;
                 save();
               }),
           )
           .addButton((b) =>
             b.setButtonText(t("Remove profile", "حذف نمایه")).onClick(() => {
-              const active = c.profiles[c.active];
-              c.profiles.splice(i, 1);
-              c.active = Math.max(0, c.profiles.indexOf(active));
+              const active = settings.profiles[settings.active];
+              settings.profiles.splice(profileIndex, 1);
+              settings.active = Math.max(0, settings.profiles.indexOf(active));
               save();
             }),
           ),
     );
-    const p = { name: "", folder: "", fa: true };
+    const profile = { name: "", folder: "", fa: true };
     const preview = () => {
-      example.textContent = pathFor(p, now());
+      example.textContent = pathFor(profile, now());
     };
-    new Setting(r).setName(t("New profile", "نمایه جدید")).addText((b) =>
-      b.setPlaceholder(t("Name", "نام")).onChange((v) => {
-        p.name = v.trim();
-      }),
-    );
-    new Setting(r)
+    new Setting(container)
+      .setName(t("New profile", "نمایه جدید"))
+      .addText((b) =>
+        b.setPlaceholder(t("Name", "نام")).onChange((v) => {
+          profile.name = v.trim();
+        }),
+      );
+    new Setting(container)
       .setName(t("Existing daily folder", "پوشه موجود روزانه"))
       .addText((b) =>
         b.setPlaceholder("Daily").onChange((v) => {
-          p.folder = normalizePath(v.trim());
+          profile.folder = normalizePath(v.trim());
           preview();
         }),
       );
-    new Setting(r)
+    new Setting(container)
       .setName(t("Jalali filenames", "نام فایل شمسی"))
       .addToggle((b) =>
         b.setValue(true).onChange((v) => {
-          p.fa = v;
+          profile.fa = v;
           preview();
         }),
       );
-    const example = r.createEl("p", { attr: { dir: "ltr" } });
+    const example = container.createEl("p", { attr: { dir: "ltr" } });
     preview();
-    button(r, t("Add and activate", "افزودن و فعال‌سازی"), () => {
+    button(container, t("Add and activate", "افزودن و فعال‌سازی"), () => {
       if (
-        !p.name ||
-        !p.folder ||
-        p.folder === "/" ||
-        p.folder.split("/").some((s) => s.startsWith(".")) ||
-        !h.app.vault.getFolderByPath(p.folder) ||
-        c.profiles.some(
+        !profile.name ||
+        !profile.folder ||
+        profile.folder === "/" ||
+        profile.folder.split("/").some((s) => s.startsWith(".")) ||
+        !plugin.app.vault.getFolderByPath(profile.folder) ||
+        settings.profiles.some(
           (q) =>
-            q.name === p.name ||
-            q.folder.toLowerCase() === p.folder.toLowerCase(),
+            q.name === profile.name ||
+            q.folder.toLowerCase() === profile.folder.toLowerCase(),
         )
       ) {
         new Notice(
@@ -304,11 +324,12 @@ class Settings extends PluginSettingTab {
         );
         return;
       }
-      c.active = c.profiles.push(p) - 1;
+      settings.active = settings.profiles.push(profile) - 1;
       save();
     });
   }
 }
+
 export class Agenda extends ItemView {
   selected = "";
   byNote = false;
@@ -316,6 +337,7 @@ export class Agenda extends ItemView {
   tag = "";
   page = 0;
   last?: Profile;
+
   constructor(
     leaf: WorkspaceLeaf,
     public host: Tasks,
@@ -323,34 +345,39 @@ export class Agenda extends ItemView {
   ) {
     super(leaf);
   }
+
   getViewType() {
     return this.day ? panel : dashboard;
   }
+
   getDisplayText() {
     return this.host.title(this.day);
   }
+
   async onOpen() {
     this.host.views.add(this);
     this.draw();
   }
+
   async onClose() {
     this.host.views.delete(this);
   }
+
   draw() {
-    const { host: h, contentEl: r } = this,
-      { index: i, t, config: c, today: d } = h,
-      p = i.profile;
-    const num = (s: string | number) => digits(String(s), c.fa);
+    const { host: plugin, contentEl: container } = this,
+      { index: index, t, config: settings, today: today } = plugin,
+      profile = index.profile;
+    const num = (s: string | number) => digits(String(s), settings.fa);
     const redraw = () => {
       this.page = 0;
       this.draw();
     };
-    r.empty();
-    r.classList.add("pt-root");
-    r.dir = c.fa ? "rtl" : "ltr";
-    r.createEl("h2", { text: this.getDisplayText() });
-    if (!p) {
-      r.createEl("p", {
+    container.empty();
+    container.classList.add("pt-root");
+    container.dir = settings.fa ? "rtl" : "ltr";
+    container.createEl("h2", { text: this.getDisplayText() });
+    if (!profile) {
+      container.createEl("p", {
         text: t(
           "Add a daily folder in Settings → Persian Tasks.",
           "پوشه روزانه را در تنظیمات ← Persian Tasks اضافه کنید.",
@@ -358,36 +385,40 @@ export class Agenda extends ItemView {
       });
       return;
     }
-    if (this.last !== p) {
-      this.last = p;
+    if (this.last !== profile) {
+      this.last = profile;
       this.tag = "";
       this.page = 0;
     }
-    const day = (this.day && this.selected) || d;
-    const bar = r.createDiv("pt-bar");
+    const day = (this.day && this.selected) || today;
+    const bar = container.createDiv("pt-bar");
     select(
       bar,
       t("Profile", "نمایه"),
-      c.profiles.map((x) => x.name),
-      p.name,
+      settings.profiles.map((task) => task.name),
+      profile.name,
       (v) => {
-        c.active = c.profiles.findIndex((x) => x.name === v);
-        void h.save();
+        settings.active = settings.profiles.findIndex(
+          (task) => task.name === v,
+        );
+        void plugin.save();
       },
     );
-    if (!c.read)
-      button(bar, t("+ Task", "+ کار"), () => h.capture(day)).addClass(
+    if (!settings.read)
+      button(bar, t("+ Task", "+ کار"), () => plugin.capture(day)).addClass(
         "mod-cta",
       );
-    if (i.pending.size)
-      r.createEl("small", { text: t("Loading…", "در حال بارگذاری…") });
-    if (i.errors.size)
-      button(r, t("Read error · Retry", "خطای خواندن · تلاش مجدد"), () =>
-        i.reset(p),
+    if (index.pending.size)
+      container.createEl("small", { text: t("Loading…", "در حال بارگذاری…") });
+    if (index.errors.size)
+      button(
+        container,
+        t("Read error · Retry", "خطای خواندن · تلاش مجدد"),
+        () => index.reset(profile),
       );
-    let rows = Array.from(i.rows.values()).flat();
+    let rows = Array.from(index.rows.values()).flat();
     if (this.day) {
-      const nav = r.createDiv("pt-bar");
+      const nav = container.createDiv("pt-bar");
       button(nav, t("Previous", "قبل"), () => {
         this.selected = shift(day, -1);
         redraw();
@@ -417,16 +448,16 @@ export class Agenda extends ItemView {
           new Notice(t("Invalid date", "تاریخ نامعتبر"));
         }
       };
-      rows = rows.filter((x) => onDay(x, day));
-      const done = rows.filter((x) => x.done).length;
-      r.createEl("p", {
+      rows = rows.filter((task) => onDay(task, day));
+      const done = rows.filter((task) => task.done).length;
+      container.createEl("p", {
         text: t("Completed", "انجام‌شده") + " " + num(done + "/" + rows.length),
       });
-      r.createEl("progress", {
+      container.createEl("progress", {
         attr: { value: String(done), max: String(rows.length || 1) },
       });
     } else {
-      const filters = r.createDiv("pt-bar");
+      const filters = container.createDiv("pt-bar");
       const statuses = [
         t("Open", "باز"),
         t("Completed", "انجام‌شده"),
@@ -442,9 +473,9 @@ export class Agenda extends ItemView {
           redraw();
         },
       );
-      const tags = [...new Set(rows.flatMap((x) => x.tags))].sort(),
+      const tags = [...new Set(rows.flatMap((task) => task.tags))].sort(),
         all = t("All tags", "همه برچسب‌ها");
-      if (!i.pending.size && !tags.includes(this.tag)) this.tag = "";
+      if (!index.pending.size && !tags.includes(this.tag)) this.tag = "";
       select(filters, all, [all, ...tags], this.tag || all, (v) => {
         this.tag = v === all ? "" : v;
         redraw();
@@ -458,23 +489,23 @@ export class Agenda extends ItemView {
         },
       );
       rows = rows.filter(
-        (x) =>
-          (this.status === 2 || x.done === Boolean(this.status)) &&
-          (!this.tag || x.tags.includes(this.tag)),
+        (task) =>
+          (this.status === 2 || task.done === Boolean(this.status)) &&
+          (!this.tag || task.tags.includes(this.tag)),
       );
     }
-    const end = friday(d),
-      bucket = (x: Row) =>
+    const end = friday(today),
+      bucket = (task: Row) =>
         this.day
-          ? x.done
+          ? task.done
             ? "completed"
             : "open"
           : this.byNote
-            ? x.path
-            : group(x, d, end);
+            ? task.path
+            : group(task, today, end);
     const order = ["open", ...Object.keys(groups)];
-    const rank = (x: Row) =>
-      this.byNote ? x.path : String(order.indexOf(bucket(x)));
+    const rank = (task: Row) =>
+      this.byNote ? task.path : String(order.indexOf(bucket(task)));
     rows.sort(
       (a, b) =>
         rank(a).localeCompare(rank(b)) ||
@@ -483,14 +514,16 @@ export class Agenda extends ItemView {
         a.line - b.line,
     );
     const counts = new Map<string, number>();
-    for (const x of rows)
-      counts.set(bucket(x), (counts.get(bucket(x)) || 0) + 1);
-    if (!rows.length && !i.pending.size)
-      r.createEl("p", { text: t("No matching tasks", "کاری پیدا نشد") });
+    for (const task of rows)
+      counts.set(bucket(task), (counts.get(bucket(task)) || 0) + 1);
+    if (!rows.length && !index.pending.size)
+      container.createEl("p", {
+        text: t("No matching tasks", "کاری پیدا نشد"),
+      });
     const pages = Math.ceil(rows.length / 50);
     this.page = Math.max(0, Math.min(pages - 1, this.page));
     if (pages > 1) {
-      const pager = r.createDiv("pt-bar");
+      const pager = container.createDiv("pt-bar");
       button(pager, t("Previous", "قبل"), () => {
         this.page--;
         this.draw();
@@ -504,72 +537,77 @@ export class Agenda extends ItemView {
       }).disabled = this.page === pages - 1;
     }
     let previous = "",
-      section: HTMLElement = r;
-    for (const x of rows.slice(this.page * 50, this.page * 50 + 50)) {
-      const key = bucket(x);
+      section: HTMLElement = container;
+    for (const task of rows.slice(this.page * 50, this.page * 50 + 50)) {
+      const key = bucket(task);
       if (key !== previous) {
         previous = key;
         const label = this.byNote
           ? key
           : key === "open"
             ? t("Open", "باز")
-            : groups[key as keyof typeof groups][Number(c.fa)];
-        const box = r.createEl("details");
+            : groups[key as keyof typeof groups][Number(settings.fa)];
+        const box = container.createEl("details");
         box.open = true;
         box.createEl("summary", {
           text: label + " · " + num(counts.get(key) ?? 0),
         });
         section = box;
       }
-      this.row(section, x);
+      this.row(section, task);
     }
   }
-  row(root: HTMLElement, x: Row) {
-    const { host: h } = this,
-      { config: c, t } = h,
+
+  row(root: HTMLElement, task: Row) {
+    const { host: plugin } = this,
+      { config: settings, t } = plugin,
       el = root.createDiv("pt-row");
     const check = el.createEl("input", {
       type: "checkbox",
-      attr: { "aria-label": x.body || x.path },
+      attr: { "aria-label": task.body || task.path },
     });
-    check.checked = x.done;
-    check.disabled = c.read || x.locked;
+    check.checked = task.done;
+    check.disabled = settings.read || task.locked;
     check.onchange = async () => {
       check.disabled = true;
       try {
-        await h.index.change(x);
+        await plugin.index.change(task);
       } catch {
-        h.conflict();
-        await h.index.update(x.file);
+        plugin.conflict();
+        await plugin.index.update(task.file);
       }
       this.draw();
     };
     const body = el.createDiv();
-    body.createEl("div", { text: x.body, attr: { dir: "auto" } });
+    body.createEl("div", { text: task.body, attr: { dir: "auto" } });
     for (const [icon, value] of [
-      ["⏳", x.scheduled],
-      ["📅", x.due],
+      ["⏳", task.scheduled],
+      ["📅", task.due],
     ])
-      if (value && !x.review)
+      if (value && !task.review)
         body.createSpan({
           cls: "pt-chip",
-          text: icon + " " + digits(jalali(value), c.fa),
+          text: icon + " " + digits(jalali(value), settings.fa),
           attr: { dir: "ltr" },
         });
-    if (x.locked)
+    if (task.locked)
       body.createEl("small", {
-        text: x.review
+        text: task.review
           ? t("Check dates", "بررسی تاریخ‌ها")
           : t("Edit in source", "ویرایش در یادداشت"),
       });
     button(
       body,
-      x.path + " · " + digits(String(x.line + 1), c.fa),
+      task.path + " · " + digits(String(task.line + 1), settings.fa),
       async () => {
-        if (x.file.path !== x.path || h.index.profile !== x.profile) return;
-        await h.app.workspace
+        if (
+          task.file.path !== task.path ||
+          plugin.index.profile !== task.profile
+        )
+          return;
+        await plugin.app.workspace
           .getLeaf(false)
-          .openFile(x.file, { eState: { line: x.line } });
+          .openFile(task.file, { eState: { line: task.line } });
       },
     ).addClass("pt-source");
   }
