@@ -1,0 +1,9 @@
+{
+  "id": "persian-tasks",
+  "name": "Persian Tasks",
+  "version": "1.0.0",
+  "minAppVersion": "1.6.0",
+  "description": "Plan daily Markdown tasks with a Jalali agenda and a bilingual day panel.",
+  "author": "Hamid Reza Ashkiyan",
+  "isDesktopOnly": false
+}
