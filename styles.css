@@ -84,8 +84,8 @@
 .pt-root summary {
   text-align: start;
 }
-.pt-settings .setting-item-description,
-.pt-settings input[placeholder="Daily"] {
+.pt-settings input[placeholder="Journal/[jYYYY]/[jMM]"],
+.pt-settings input[placeholder="jYYYY-jMM-jDD"] {
   direction: ltr;
   unicode-bidi: isolate;
 }

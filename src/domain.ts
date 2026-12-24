@@ -43,16 +43,7 @@ export const shift = (day: string, n: number) =>
 export const friday = (day: string) =>
   shift(day, 6 - getDayOfWeek(parseDate(day), "en-US", "sat"));
 
-export type Profile = { name: string; folder: string; fa: boolean };
-
-export function pathFor(p: Profile, day: string) {
-  return p.folder + "/" + (p.fa ? jalali(day) : day) + ".md";
-}
-
-export function owned(p: Profile, path: string) {
-  if (!path.endsWith(".md") || !path.startsWith(p.folder + "/")) return;
-  return date(path.slice(p.folder.length + 1, -3), p.fa);
-}
+export { pathFor, owned, type Profile } from "./journal";
 
 export function parse(raw: string, line: number, note: string) {
   const match = raw.match(

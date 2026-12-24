@@ -1,3 +1,4 @@
+import { filename, validJournal } from "./journal";
 import {
   Plugin,
   PluginSettingTab,
@@ -6,7 +7,6 @@ import {
   Modal,
   Notice,
   TFile,
-  normalizePath,
   type WorkspaceLeaf,
 } from "obsidian";
 import {
@@ -289,7 +289,7 @@ export class Settings extends PluginSettingTab {
       (profile, profileIndex) =>
         void new Setting(container)
           .setName(profile.name)
-          .setDesc(pathFor(profile, now()))
+          .setDesc("\u2066" + pathFor(profile, now()) + "\u2069")
           .addButton((b) =>
             b
               .setButtonText(t("Edit", "ویرایش"))
@@ -319,7 +319,14 @@ export class Settings extends PluginSettingTab {
     );
     const profile = this.draft;
     const preview = () => {
-      example.textContent = pathFor(profile, now());
+      const valid = validJournal(profile, now());
+      example.dir = valid || !settings.fa ? "ltr" : "rtl";
+      example.textContent = valid
+        ? pathFor(profile, now())
+        : t(
+            "Use a complete calendar date across the folder and filename.",
+            "تاریخ کامل شمسی یا میلادی را در مسیر و نام فایل وارد کنید.",
+          );
     };
     new Setting(container)
       .setName(
@@ -336,23 +343,60 @@ export class Settings extends PluginSettingTab {
           }),
       );
     new Setting(container)
-      .setName(t("Existing daily folder", "پوشه موجود روزانه"))
+      .setName(t("Daily folder pattern", "الگوی پوشه روزانه"))
       .addText((b) =>
         b
           .setValue(profile.folder)
-          .setPlaceholder("Daily")
+          .setPlaceholder("Journal/[jYYYY]/[jMM]")
           .onChange((v) => {
-            profile.folder = normalizePath(v.trim());
+            profile.folder = v.trim().replace(/^\/+|\/+$/g, "");
             preview();
           }),
       );
     new Setting(container)
-      .setName(t("Jalali filenames", "نام فایل شمسی"))
-      .addToggle((b) =>
-        b.setValue(profile.fa).onChange((v) => {
-          profile.fa = v;
-          preview();
-        }),
+      .setName(t("Filename pattern", "الگوی نام فایل"))
+      .setDesc(
+        t(
+          "Use [jYYYY] in folders and jYYYY-jMM-jDD or YYYY-MM-DD in filenames. Omit .md.",
+          "در پوشه از [jYYYY] و در نام فایل از jYYYY-jMM-jDD یا YYYY-MM-DD بدون پسوند استفاده کنید.",
+        ),
+      )
+      .addText((b) =>
+        b
+          .setValue(filename(profile))
+          .setPlaceholder("jYYYY-jMM-jDD")
+          .onChange((value) => {
+            profile.format = value.trim();
+            preview();
+          }),
+      );
+    new Setting(container)
+      .setName(t("Week numbering", "شماره‌گذاری هفته"))
+      .addDropdown((b) =>
+        b
+          .addOptions({
+            "jalali-first-week-start": t(
+              "Jalali · first Saturday",
+              "شمسی · اولین شنبه",
+            ),
+            "jalali-first-day-of-year": t(
+              "Jalali · first day",
+              "شمسی · روز اول",
+            ),
+            "gregorian-first-week-start": t(
+              "Gregorian · first Saturday",
+              "میلادی · اولین شنبه",
+            ),
+            "gregorian-first-day-of-year": t(
+              "Gregorian · first day",
+              "میلادی · روز اول",
+            ),
+          })
+          .setValue(profile.weekCalculation ?? "jalali-first-week-start")
+          .onChange((value) => {
+            profile.weekCalculation = value;
+            preview();
+          }),
       );
     const example = container.createEl("p", { attr: { dir: "ltr" } });
     preview();
@@ -366,10 +410,7 @@ export class Settings extends PluginSettingTab {
       () => {
         if (
           !profile.name ||
-          !profile.folder ||
-          profile.folder === "/" ||
-          profile.folder.split("/").some((s) => s.startsWith(".")) ||
-          !plugin.app.vault.getFolderByPath(profile.folder) ||
+          !validJournal(profile, now()) ||
           settings.profiles.some(
             (q) =>
               q !== this.editing &&
@@ -379,8 +420,8 @@ export class Settings extends PluginSettingTab {
         ) {
           new Notice(
             t(
-              "Use a unique name and an existing, unused subfolder.",
-              "نام یکتا و زیرپوشه موجود و استفاده‌نشده انتخاب کنید.",
+              "Choose a unique name, an unused folder pattern and a valid date format.",
+              "نام یکتا، الگوی پوشه مجزا و تاریخ معتبر انتخاب کنید.",
             ),
           );
           return;
