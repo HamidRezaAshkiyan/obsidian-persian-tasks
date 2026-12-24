@@ -77,11 +77,23 @@ export default class Tasks extends Plugin {
     for (const v of this.views) v.draw();
   }
 
+  private writes = Promise.resolve();
+  private labels: (() => void)[] = [];
+
   async save() {
+    for (const refresh of this.labels) refresh();
     this.index.readonlyMode = this.config.read;
     this.index.reset(this.config.profiles[this.config.active]);
     this.render();
-    await this.saveData(this.config);
+    const snapshot = JSON.parse(JSON.stringify(this.config));
+    this.writes = this.writes
+      .then(() => this.saveData(snapshot))
+      .catch(() => {
+        new Notice(
+          this.t("Could not save settings", "ذخیره تنظیمات انجام نشد"),
+        );
+      });
+    await this.writes;
   }
 
   async show(day: boolean) {
@@ -157,22 +169,29 @@ export default class Tasks extends Plugin {
     for (const day of [false, true]) {
       const type = day ? panel : dashboard;
       this.registerView(type, (leaf) => new Agenda(leaf, this, day));
-      this.addCommand({
+      const command = this.addCommand({
         id: day ? "day" : "agenda",
         name: this.title(day),
         callback: () => void this.show(day),
       });
+      this.labels.push(() => {
+        command.name = this.title(day);
+      });
     }
-    this.addCommand({
+    const add = this.addCommand({
       id: "add",
       name: this.t("Add task", "افزودن کار"),
       callback: () => this.capture(now()),
     });
-    this.addRibbonIcon(
+    const ribbon = this.addRibbonIcon(
       "list-checks",
       this.title(false),
       () => void this.show(false),
     );
+    this.labels.push(() => {
+      add.name = this.t("Add task", "افزودن کار");
+      ribbon.setAttribute("aria-label", this.title(false));
+    });
     const reset = () =>
       this.index.reset(this.config.profiles[this.config.active]);
     this.app.workspace.onLayoutReady(reset);
@@ -220,7 +239,16 @@ export default class Tasks extends Plugin {
   }
 }
 
-class Settings extends PluginSettingTab {
+export class Settings extends PluginSettingTab {
+  editing?: Profile;
+  draft: Profile = { name: "", folder: "", fa: true };
+
+  edit(profile?: Profile) {
+    this.editing = profile;
+    this.draft = profile ? { ...profile } : { name: "", folder: "", fa: true };
+    this.display();
+  }
+
   constructor(public host: Tasks) {
     super(host.app, host);
   }
@@ -229,17 +257,26 @@ class Settings extends PluginSettingTab {
     const { containerEl: container, host: plugin } = this,
       { config: settings, t } = plugin;
     container.empty();
+    container.classList.add("pt-settings");
     container.dir = settings.fa ? "rtl" : "ltr";
     const save = () => {
       void plugin.save();
       this.display();
     };
-    new Setting(container).setName("فارسی").addToggle((b) =>
-      b.setValue(settings.fa).onChange((v) => {
-        settings.fa = v;
-        save();
-      }),
-    );
+    new Setting(container)
+      .setName(t("Language", "زبان"))
+      .addDropdown((control) =>
+        control
+          .addOptions({
+            en: t("English", "انگلیسی"),
+            fa: t("Persian", "فارسی"),
+          })
+          .setValue(settings.fa ? "fa" : "en")
+          .onChange((value) => {
+            settings.fa = value === "fa";
+            save();
+          }),
+      );
     new Setting(container)
       .setName(t("Read only", "فقط خواندنی"))
       .addToggle((b) =>
@@ -253,6 +290,11 @@ class Settings extends PluginSettingTab {
         void new Setting(container)
           .setName(profile.name)
           .setDesc(pathFor(profile, now()))
+          .addButton((b) =>
+            b
+              .setButtonText(t("Edit", "ویرایش"))
+              .onClick(() => this.edit(profile)),
+          )
           .addButton((b) =>
             b
               .setButtonText(
@@ -269,64 +311,90 @@ class Settings extends PluginSettingTab {
             b.setButtonText(t("Remove profile", "حذف نمایه")).onClick(() => {
               const active = settings.profiles[settings.active];
               settings.profiles.splice(profileIndex, 1);
+              if (this.editing === profile) this.edit();
               settings.active = Math.max(0, settings.profiles.indexOf(active));
               save();
             }),
           ),
     );
-    const profile = { name: "", folder: "", fa: true };
+    const profile = this.draft;
     const preview = () => {
       example.textContent = pathFor(profile, now());
     };
     new Setting(container)
-      .setName(t("New profile", "نمایه جدید"))
+      .setName(
+        this.editing
+          ? t("Edit profile", "ویرایش نمایه")
+          : t("New profile", "نمایه جدید"),
+      )
       .addText((b) =>
-        b.setPlaceholder(t("Name", "نام")).onChange((v) => {
-          profile.name = v.trim();
-        }),
+        b
+          .setValue(profile.name)
+          .setPlaceholder(t("Name", "نام"))
+          .onChange((v) => {
+            profile.name = v.trim();
+          }),
       );
     new Setting(container)
       .setName(t("Existing daily folder", "پوشه موجود روزانه"))
       .addText((b) =>
-        b.setPlaceholder("Daily").onChange((v) => {
-          profile.folder = normalizePath(v.trim());
-          preview();
-        }),
+        b
+          .setValue(profile.folder)
+          .setPlaceholder("Daily")
+          .onChange((v) => {
+            profile.folder = normalizePath(v.trim());
+            preview();
+          }),
       );
     new Setting(container)
       .setName(t("Jalali filenames", "نام فایل شمسی"))
       .addToggle((b) =>
-        b.setValue(true).onChange((v) => {
+        b.setValue(profile.fa).onChange((v) => {
           profile.fa = v;
           preview();
         }),
       );
     const example = container.createEl("p", { attr: { dir: "ltr" } });
     preview();
-    button(container, t("Add and activate", "افزودن و فعال‌سازی"), () => {
-      if (
-        !profile.name ||
-        !profile.folder ||
-        profile.folder === "/" ||
-        profile.folder.split("/").some((s) => s.startsWith(".")) ||
-        !plugin.app.vault.getFolderByPath(profile.folder) ||
-        settings.profiles.some(
-          (q) =>
-            q.name === profile.name ||
-            q.folder.toLowerCase() === profile.folder.toLowerCase(),
-        )
-      ) {
-        new Notice(
-          t(
-            "Use a unique name and an existing, unused subfolder.",
-            "نام یکتا و زیرپوشه موجود و استفاده‌نشده انتخاب کنید.",
-          ),
-        );
-        return;
-      }
-      settings.active = settings.profiles.push(profile) - 1;
-      save();
-    });
+    if (this.editing)
+      button(container, t("Cancel", "انصراف"), () => this.edit());
+    button(
+      container,
+      this.editing
+        ? t("Save changes", "ذخیره تغییرات")
+        : t("Add and activate", "افزودن و فعال‌سازی"),
+      () => {
+        if (
+          !profile.name ||
+          !profile.folder ||
+          profile.folder === "/" ||
+          profile.folder.split("/").some((s) => s.startsWith(".")) ||
+          !plugin.app.vault.getFolderByPath(profile.folder) ||
+          settings.profiles.some(
+            (q) =>
+              q !== this.editing &&
+              (q.name === profile.name ||
+                q.folder.toLowerCase() === profile.folder.toLowerCase()),
+          )
+        ) {
+          new Notice(
+            t(
+              "Use a unique name and an existing, unused subfolder.",
+              "نام یکتا و زیرپوشه موجود و استفاده‌نشده انتخاب کنید.",
+            ),
+          );
+          return;
+        }
+        const index = this.editing
+          ? settings.profiles.indexOf(this.editing)
+          : -1;
+        if (index >= 0) settings.profiles[index] = { ...profile };
+        else settings.active = settings.profiles.push({ ...profile }) - 1;
+        this.editing = undefined;
+        this.draft = { name: "", folder: "", fa: true };
+        save();
+      },
+    );
   }
 }
 
