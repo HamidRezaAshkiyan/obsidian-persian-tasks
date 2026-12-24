@@ -11,6 +11,9 @@ importers:
       '@internationalized/date':
         specifier: ^3.12.4
         version: 3.12.4
+      '@karfekr/date-engine':
+        specifier: file:vendor/karfekr-date-engine-1.0.0.tgz
+        version: file:vendor/karfekr-date-engine-1.0.0.tgz
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.6.11
@@ -284,6 +287,10 @@ packages:
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
+
+  '@karfekr/date-engine@file:vendor/karfekr-date-engine-1.0.0.tgz':
+    resolution: {integrity: sha512-FjmPqyvvGSmI50RzbyxhbT4GMkPM1lc7qhZYmJRvJyt/b1+yx9YmeWHNujvIdpSSgFrGAe7LMbC0W0Ef5I35Sw==, tarball: file:vendor/karfekr-date-engine-1.0.0.tgz}
+    version: 1.0.0
 
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
@@ -981,6 +988,8 @@ snapshots:
       '@swc/helpers': 0.5.24
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
+
+  '@karfekr/date-engine@file:vendor/karfekr-date-engine-1.0.0.tgz': {}
 
   '@marijn/find-cluster-break@1.0.4': {}
 

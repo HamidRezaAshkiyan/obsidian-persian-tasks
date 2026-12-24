@@ -1,4 +1,5 @@
-import { TFile, type App } from "obsidian";
+import { compilePattern } from "@karfekr/date-engine";
+import { TFile, TFolder, type App } from "obsidian";
 import {
   append,
   owned,
@@ -41,10 +42,20 @@ export class Index {
     this.profile = profile;
     window.clearTimeout(this.timer);
     if (!profile) return;
-    const folder = this.app.vault.getFolderByPath(profile.folder);
-    if (!folder) this.errors.add(profile.folder);
-    for (const file of folder?.children ?? [])
-      if (file instanceof TFile) void this.update(file);
+    // Descend only through the exact folder segments accepted by the shared engine.
+    let parents = [this.app.vault.getRoot()];
+    for (const segment of profile.folder.split("/")) {
+      const { regex } = compilePattern(segment, "bracketed");
+      parents = parents.flatMap((parent) =>
+        parent.children.filter(
+          (child): child is TFolder =>
+            child instanceof TFolder && regex.test(child.name),
+        ),
+      );
+    }
+    for (const parent of parents)
+      for (const child of parent.children)
+        if (child instanceof TFile) void this.update(child);
     this.render();
   }
 
@@ -117,7 +128,13 @@ export class Index {
     const path = pathFor(profile, day);
     this.guard(profile, path, file);
     if (!file) {
-      await this.app.vault.create(path, append("", text));
+      const contents = append("", text);
+      const folder = path.slice(0, path.lastIndexOf("/"));
+      if (!this.app.vault.getFolderByPath(folder)) {
+        await this.app.vault.createFolder(folder);
+        this.guard(profile, path, null);
+      }
+      await this.app.vault.create(path, contents);
       return;
     }
     await this.app.vault.process(file, (s) => {

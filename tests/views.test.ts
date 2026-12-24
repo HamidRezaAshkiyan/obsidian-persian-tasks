@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { it, expect, vi } from "vitest";
-import { TFile, type App, type WorkspaceLeaf } from "obsidian";
+import { TFile, TFolder, type App, type WorkspaceLeaf } from "obsidian";
 import { Index } from "../src/vault";
 import Tasks, { Agenda } from "../src/main";
 vi.mock("obsidian", () => ({
   TFile: class {},
+  TFolder: class {},
   Plugin: class {},
   PluginSettingTab: class {},
   ItemView: class {
@@ -124,4 +125,30 @@ it("renders two pages, RTL, and the day progress", async () => {
   expect(sidebar.contentEl.dir).toBe("rtl");
   expect(sidebar.contentEl.querySelector("progress")?.position).toBe(0.5);
   expect(vault.process).not.toHaveBeenCalled();
+});
+
+it("indexes only matching nested folders and creates a missing month on capture", async () => {
+  const { index, file, vault } = setup();
+  const profile = { ...p, folder: "Daily/[YYYY]/[MM]", format: "DD" };
+  file.path = "Daily/2025/03/21.md";
+  const folder = (name: string, children: unknown[]) =>
+    Object.assign(new TFolder(), { name, children });
+  const year = folder("2025", [folder("03", [file])]);
+  const createFolder = vi.fn(async () => {});
+  Object.assign(vault, {
+    getRoot: () =>
+      folder("", [folder("Daily", [year]), folder("Other", [year])]),
+    getFolderByPath: () => null,
+    createFolder,
+    getAbstractFileByPath: () => null,
+  });
+  index.reset(profile);
+  await vi.waitFor(() => expect(index.rows.has(file.path)).toBe(true));
+  expect(vault.read).toHaveBeenCalledTimes(1);
+  await index.add(profile, "2025-04-01", "New", null);
+  expect(createFolder).toHaveBeenCalledWith("Daily/2025/04");
+  expect(vault.create).toHaveBeenCalledWith(
+    "Daily/2025/04/01.md",
+    "- [ ] New\n",
+  );
 });

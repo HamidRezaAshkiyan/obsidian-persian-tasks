@@ -7,10 +7,11 @@
     "test": "vitest",
     "lint": "biome lint src tests",
     "typecheck": "tsc",
-    "package": "pnpm build && mkdir -p dist/persian-tasks && cp main.js manifest.json styles.css THIRD-PARTY.txt dist/persian-tasks/ && cd dist && zip -q ../persian-tasks-1.0.0.zip persian-tasks/main.js persian-tasks/styles.css persian-tasks/manifest.json persian-tasks/THIRD-PARTY.txt"
+    "package": "pnpm build && mkdir -p dist/persian-tasks && cp main.js manifest.json styles.css LICENSE THIRD-PARTY.txt dist/persian-tasks/ && cd dist && zip -q ../persian-tasks-1.0.0.zip persian-tasks/main.js persian-tasks/styles.css persian-tasks/manifest.json persian-tasks/LICENSE persian-tasks/THIRD-PARTY.txt"
   },
   "dependencies": {
-    "@internationalized/date": "^3.12.4"
+    "@internationalized/date": "^3.12.4",
+    "@karfekr/date-engine": "file:vendor/karfekr-date-engine-1.0.0.tgz"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -21,5 +22,6 @@
     "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
-  }
+  },
+  "license": "GPL-3.0-only"
 }

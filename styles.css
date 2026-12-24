@@ -77,3 +77,18 @@
   color: var(--text-accent);
   text-decoration: underline;
 }
+
+.pt-settings,
+.pt-settings .setting-item-info,
+.pt-root,
+.pt-root summary {
+  text-align: start;
+}
+.pt-settings input[placeholder="Journal/[jYYYY]/[jMM]"],
+.pt-settings input[placeholder="jYYYY-jMM-jDD"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.pt-settings .setting-item-control {
+  flex-wrap: wrap;
+}
