@@ -9,9 +9,20 @@ Plan work in Obsidian daily notes with a Jalali agenda. Tasks remain ordinary Ma
 1. Use Obsidian 1.6 or newer. Back up your vault before enabling edits.
 2. Extract the release ZIP into your vault’s `.obsidian/plugins/`. Check that `persian-tasks/main.js`, `manifest.json` and `styles.css` are together inside the plugin folder.
 3. Reload Obsidian and enable **Persian Tasks** in Community plugins.
-4. Under **Settings → Persian Tasks**, give a profile a name and enter an existing vault-relative folder such as `Daily`. Select Jalali or Gregorian filenames. Check the preview and choose **Add and activate**. Enable **Read only** to browse without editing.
+4. In **Settings → Persian Tasks**, select your language, name a profile, and enter the folder and filename patterns. Check today's preview and choose **Add and activate**. Use **Edit → Save changes** to update a profile in place. Changes apply to future captures and indexing. Existing files stay in place.
 
-Only direct children named YYYY-MM-DD.md with ASCII digits are scanned. Each profile needs a separate folder. To change the folder, remove the profile and add it again. Removing a profile leaves notes intact.
+## Journal patterns
+
+Use Persian Calendar's daily settings directly. Put tokens in brackets in folders. In filenames, brackets mark literal text. Omit the .md extension.
+
+| Folder | Filename | Result for March 21, 2025 |
+| --- | --- | --- |
+| `Daily` | `jYYYY-jMM-jDD` | `Daily/1404-01-01.md` |
+| `Journal/[jYYYY]/[jMMMM]` | `jDD` | `Journal/1404/Farvardin/01.md` |
+| `Journal/[YYYY]/[MM]` | `[Day] DD` | `Journal/2025/03/Day 21.md` |
+| `Notes/[jYYYY]` | `YYYY-MM-DD` | `Notes/1404/2025-03-21.md` |
+
+Together the two patterns must identify a full Jalali or Gregorian date. Use four-digit years for archives. Two-digit years resolve to 1350–1449 or 1950–2049. Match Calendar's week calculation setting for w and ww. Paths use ASCII digits and Calendar's English names independently of the interface language. Only matching paths are indexed. Confirming creation of a missing note also creates its parent folders. Existing profiles keep their original filename convention.
 
 ## Try it
 
@@ -37,3 +48,8 @@ Use Node 24 and pnpm 11. Run `pnpm install --frozen-lockfile`, `pnpm lint`, `pnp
 The domain rules live in src/domain.ts, note indexing and atomic edits in src/vault.ts, and settings, commands and views in src/main.ts. Tests use an Obsidian mock and jsdom. See [the release checklist](docs/smoke-test.md) for live checks.
 
 Behavior inspired by Persian Calendar [#158](https://github.com/karfekr/obsidian-persian-calendar/pull/158) and [#160](https://github.com/karfekr/obsidian-persian-calendar/pull/160). Calendar arithmetic uses [@internationalized/date](https://github.com/adobe/react-spectrum) under the [Apache License 2.0](THIRD-PARTY.txt).
+
+
+## License and shared engine
+
+GPL-3.0-only. See [LICENSE](LICENSE). The shared @karfekr/date-engine package comes from Persian Calendar by Hossein Maleknejad and contributors. Its TypeScript source is included in the npm archive in vendor. To refresh, run npm pack in packages/date-engine in the Calendar repository, copy the new versioned archive into vendor and update the file dependency with pnpm.
