@@ -52,4 +52,4 @@ Behavior inspired by Persian Calendar [#158](https://github.com/karfekr/obsidian
 
 ## License and shared engine
 
-GPL-3.0-only. See [LICENSE](LICENSE). The shared @karfekr/date-engine package comes from Persian Calendar by Hossein Maleknejad and contributors. Both plugins pin the same [standalone engine](https://github.com/HamidRezaAshkiyan/persian-date-engine) commit. To upgrade, update the Git SHA in both package manifests, regenerate the pnpm lockfiles and run each plugin’s tests and build.
+GPL-3.0-only. See [LICENSE](LICENSE). Pattern formatting, parsing, and validation use [persian-date-engine](https://github.com/karfekr/persian-date-engine) (GPL-3.0-only), shared with Persian Calendar by Hossein Maleknejad and contributors. To upgrade, update `persian-date-engine` in `package.json`, regenerate the pnpm lockfile, and run the tests and build.
