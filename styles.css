@@ -92,3 +92,40 @@
 .pt-settings .setting-item-control {
   flex-wrap: wrap;
 }
+
+.pt-root h2 {
+  margin-block: 0 0.6em;
+  font-size: var(--font-ui-large);
+}
+
+.pt-root .pt-bar select {
+  flex: 1 1 7em;
+  min-width: 0;
+}
+
+.pt-root details {
+  margin-block: 0.8em;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.pt-root details > summary {
+  background: var(--background-secondary);
+  padding: 0.65em 0.85em;
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
+
+.pt-root .pt-row {
+  padding-inline: 0.85em;
+}
+
+.pt-root .pt-row:last-child {
+  border-bottom: 0;
+}
+
+.pt-root .pt-row:focus-within,
+.pt-root .pt-row:hover {
+  background: var(--background-modifier-hover);
+}
