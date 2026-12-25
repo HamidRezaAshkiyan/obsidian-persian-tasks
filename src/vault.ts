@@ -28,6 +28,7 @@ export class Index {
   constructor(
     public app: App,
     public render: () => void,
+    private beforeWrite?: () => void,
   ) {}
 
   refresh() {
@@ -104,6 +105,7 @@ export class Index {
   }
 
   guard(profile: Profile, path: string, file: TFile | null) {
+    this.beforeWrite?.();
     if (
       this.readonlyMode ||
       profile !== this.profile ||

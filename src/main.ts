@@ -1,3 +1,4 @@
+import { calendarProfiles } from "./calendar";
 import { filename, validJournal } from "./journal";
 import {
   Plugin,
@@ -63,8 +64,13 @@ export default class Tasks extends Plugin {
     active: 0,
     fa: navigator.language.startsWith("fa"),
     read: false,
+    followCalendar: undefined as boolean | undefined,
   };
-  index = new Index(this.app, () => this.render());
+  index = new Index(
+    this.app,
+    () => this.render(),
+    () => this.syncProfiles(),
+  );
   t = (en: string, fa: string) => (this.config.fa ? fa : en);
   title = (day: boolean) =>
     day
@@ -80,11 +86,28 @@ export default class Tasks extends Plugin {
   private writes = Promise.resolve();
   private labels: (() => void)[] = [];
 
+  calendar?: ReturnType<typeof calendarProfiles>;
+  private calendarKey?: string;
+
+  syncProfiles(force = false) {
+    const data =
+      this.config.followCalendar !== false
+        ? calendarProfiles(this.app, this.today)
+        : undefined;
+    const key = JSON.stringify(data);
+    if (key !== this.calendarKey) {
+      this.calendarKey = key;
+      this.calendar = data;
+    } else if (!force) return;
+    const source = this.calendar ?? this.config;
+    this.index.reset(source.profiles[source.active]);
+    this.render();
+  }
+
   async save() {
     for (const refresh of this.labels) refresh();
     this.index.readonlyMode = this.config.read;
-    this.index.reset(this.config.profiles[this.config.active]);
-    this.render();
+    this.syncProfiles(true);
     const snapshot = JSON.parse(JSON.stringify(this.config));
     this.writes = this.writes
       .then(() => this.saveData(snapshot))
@@ -192,8 +215,7 @@ export default class Tasks extends Plugin {
       add.name = this.t("Add task", "افزودن کار");
       ribbon.setAttribute("aria-label", this.title(false));
     });
-    const reset = () =>
-      this.index.reset(this.config.profiles[this.config.active]);
+    const reset = () => this.syncProfiles(true);
     this.app.workspace.onLayoutReady(reset);
     this.registerEvent(
       this.app.metadataCache.on(
@@ -221,6 +243,7 @@ export default class Tasks extends Plugin {
       }),
     );
     const tick = () => {
+      this.syncProfiles();
       const d = now();
       if (d !== this.today) {
         this.today = d;
@@ -285,6 +308,28 @@ export class Settings extends PluginSettingTab {
           save();
         }),
       );
+    if (calendarProfiles(plugin.app, plugin.today)) {
+      new Setting(container)
+        .setName(
+          t(
+            "Use Persian Calendar profiles",
+            "استفاده از نمایه‌های تقویم فارسی",
+          ),
+        )
+        .setDesc(
+          t(
+            "Follow the active profile. Local profiles are kept.",
+            "نمایه فعال را دنبال کنید. نمایه‌های محلی حفظ می‌شوند.",
+          ),
+        )
+        .addToggle((b) =>
+          b.setValue(settings.followCalendar !== false).onChange((v) => {
+            settings.followCalendar = v;
+            save();
+          }),
+        );
+      if (settings.followCalendar !== false) return;
+    }
     settings.profiles.forEach(
       (profile, profileIndex) =>
         void new Setting(container)
@@ -440,6 +485,7 @@ export class Settings extends PluginSettingTab {
 }
 
 export class Agenda extends ItemView {
+  allDates = false;
   selected = "";
   byNote = false;
   status = 0;
@@ -499,20 +545,31 @@ export class Agenda extends ItemView {
       this.tag = "";
       this.page = 0;
     }
-    const day = (this.day && this.selected) || today;
+    const singleDay = this.day && !this.allDates;
+    const day = (singleDay && this.selected) || today;
+    const source = plugin.calendar ?? settings;
     const bar = container.createDiv("pt-bar");
     select(
       bar,
       t("Profile", "نمایه"),
-      settings.profiles.map((task) => task.name),
+      source.profiles.map((task) => task.name),
       profile.name,
       (v) => {
-        settings.active = settings.profiles.findIndex(
-          (task) => task.name === v,
-        );
-        void plugin.save();
+        source.active = source.profiles.findIndex((task) => task.name === v);
+        if (plugin.calendar) plugin.syncProfiles(true);
+        else void plugin.save();
       },
     );
+    if (this.day)
+      button(
+        bar,
+        this.allDates ? t("Day", "روز") : t("All dates", "همه تاریخ‌ها"),
+        () => {
+          this.allDates = !this.allDates;
+          this.byNote = false;
+          redraw();
+        },
+      );
     if (!settings.read)
       button(bar, t("+ Task", "+ کار"), () => plugin.capture(day)).addClass(
         "mod-cta",
@@ -526,7 +583,7 @@ export class Agenda extends ItemView {
         () => index.reset(profile),
       );
     let rows = Array.from(index.rows.values()).flat();
-    if (this.day) {
+    if (singleDay) {
       const nav = container.createDiv("pt-bar");
       button(nav, t("Previous", "قبل"), () => {
         this.selected = shift(day, -1);
@@ -605,7 +662,7 @@ export class Agenda extends ItemView {
     }
     const end = friday(today),
       bucket = (task: Row) =>
-        this.day
+        singleDay
           ? task.done
             ? "completed"
             : "open"

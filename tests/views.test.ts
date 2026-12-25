@@ -121,10 +121,25 @@ it("renders two pages, RTL, and the day progress", async () => {
   await index.update(file);
   host.config.fa = true;
   const sidebar = new Agenda({} as WorkspaceLeaf, host, true);
+  document.body.append(sidebar.contentEl);
+  vault.process.mockImplementationOnce(async (_, cb) => cb("- [ ] a\n- [x] b"));
   sidebar.draw();
   expect(sidebar.contentEl.dir).toBe("rtl");
   expect(sidebar.contentEl.querySelector("progress")?.position).toBe(0.5);
-  expect(vault.process).not.toHaveBeenCalled();
+  host.config.fa = false;
+  sidebar.selected = "2024-01-01";
+  sidebar.draw();
+  expect(sidebar.contentEl.querySelector(".pt-row")).toBeNull();
+  Array.from(sidebar.contentEl.querySelectorAll("button"))
+    .find((b) => b.textContent === "All dates")
+    ?.click();
+  expect(sidebar.contentEl.querySelectorAll(".pt-row")).toHaveLength(1);
+  sidebar.contentEl
+    .querySelector<HTMLInputElement>("input[type=checkbox]")
+    ?.click();
+  await vi.waitFor(() => expect(vault.process).toHaveBeenCalledOnce());
+  expect(await vault.process.mock.results[0].value).toContain("- [x] a");
+  sidebar.contentEl.remove();
 });
 
 it("indexes only matching nested folders and creates a missing month on capture", async () => {
@@ -151,4 +166,48 @@ it("indexes only matching nested folders and creates a missing month on capture"
     "Daily/2025/04/01.md",
     "- [ ] New\n",
   );
+});
+
+it("follows Calendar without persisting profiles and rejects stale writes", async () => {
+  const { app, file, vault } = setup();
+  Object.assign(vault, { getRoot: () => ({ children: [] }) });
+  const host = new Tasks(app, {} as never);
+  Object.assign(host, { app });
+  host.index = new Index(
+    app,
+    () => {},
+    () => host.syncProfiles(),
+  );
+  host.config.profiles = [p];
+  host.syncProfiles(true);
+  expect(host.index.profile).toBe(p);
+  const data = {
+    dailyNoteFormat: "YYYY-MM-DD",
+    weekCalculation: "jalali-first-week-start",
+    activeProfile: { id: "2" },
+    profiles: ["Home", "Daily"].map((name, i) => ({
+      name,
+      id: String(i + 1),
+      notes: { dailyNotesPath: name },
+    })),
+  };
+  Object.assign(app, {
+    plugins: { getPlugin: () => ({ api: { getNoteSettings: () => data } }) },
+  });
+  host.syncProfiles();
+  expect(host.calendar?.profiles).toHaveLength(2);
+  expect(host.index.profile?.folder).toBe("Daily");
+  await host.index.update(file);
+  const row = host.index.rows.get(path)?.[0];
+  if (!row) throw Error();
+  vault.process.mockImplementationOnce(async (_, cb) => {
+    data.activeProfile.id = "1";
+    return cb(row.snapshot);
+  });
+  await expect(host.index.change(row)).rejects.toThrow("Conflict");
+  expect(host.index.profile?.folder).toBe("Home");
+  host.config.followCalendar = false;
+  host.syncProfiles();
+  expect(host.index.profile).toBe(p);
+  expect(host.config.profiles).toEqual([p]);
 });

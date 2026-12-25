@@ -53,3 +53,9 @@ Behavior inspired by Persian Calendar [#158](https://github.com/karfekr/obsidian
 ## License and shared engine
 
 GPL-3.0-only. See [LICENSE](LICENSE). The shared @karfekr/date-engine package comes from Persian Calendar by Hossein Maleknejad and contributors. Its TypeScript source is included in the npm archive in vendor. To refresh, run npm pack in packages/date-engine in the Calendar repository, copy the new versioned archive into vendor and update the file dependency with pnpm.
+
+## Optional Calendar integration
+
+With a Persian Calendar build exposing `api.getNoteSettings()`, skip manual profile setup. Tasks reads the daily paths and naming rules of all compatible profiles and follows the current device selection. A selection made in Tasks lasts until Calendar settings or selection change, or Tasks reloads. Turn off **Use Persian Calendar profiles** to return to local profiles. Without a compatible API, local setup works as before.
+
+Open **Day panel** and select **All dates** to see open tasks across the selected profile. Filter by status or tag, tick a checkbox to update Markdown, or click the source path to open the note.
