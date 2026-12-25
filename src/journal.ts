@@ -1,9 +1,4 @@
-import {
-  compilePattern,
-  formatPattern,
-  parsePattern,
-  validatePattern,
-} from "@karfekr/date-engine";
+import { compile, format, parse, validate } from "persian-date-engine";
 import {
   CalendarDate,
   PersianCalendar,
@@ -62,8 +57,8 @@ function context(iso: string, profile: Profile) {
 
 export function pathFor(profile: Profile, iso: string) {
   const parts = context(iso, profile);
-  const folder = formatPattern(profile.folder, parts, "bracketed");
-  const name = formatPattern(filename(profile), parts);
+  const folder = format(profile.folder, parts, { mode: "bracketed" });
+  const name = format(filename(profile), parts);
   return folder + "/" + name + ".md";
 }
 
@@ -89,18 +84,16 @@ function resolve(
 export function owned(profile: Profile, path: string) {
   const slash = path.lastIndexOf("/");
   if (slash < 1 || !path.endsWith(".md")) return;
-  const folder = parsePattern(
-    profile.folder,
-    path.slice(0, slash),
-    "bracketed",
-  );
+  const folder = parse(profile.folder, path.slice(0, slash), {
+    mode: "bracketed",
+  });
   if (!folder) return;
   const pattern = filename(profile);
-  const file = parsePattern(pattern, path.slice(slash + 1, -3));
+  const file = parse(pattern, path.slice(slash + 1, -3));
   if (!file) return;
   const segments = [
-    ...compilePattern(profile.folder, "bracketed").segments,
-    ...compilePattern(pattern).segments,
+    ...compile(profile.folder, { mode: "bracketed" }).segments,
+    ...compile(pattern).segments,
   ];
   const has = (name: string) =>
     segments.some((s) => s.type === "token" && s.token.token === name);
@@ -132,8 +125,8 @@ export function validJournal(profile: Profile, day: string) {
   )
     return false;
   if (
-    !validatePattern(profile.folder, "bracketed").valid ||
-    !validatePattern(format).valid
+    !validate(profile.folder, { mode: "bracketed" }).valid ||
+    !validate(format).valid
   )
     return false;
   const path = pathFor(profile, day);

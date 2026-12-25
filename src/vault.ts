@@ -1,4 +1,4 @@
-import { compilePattern } from "@karfekr/date-engine";
+import { compile } from "persian-date-engine";
 import { TFile, TFolder, type App } from "obsidian";
 import {
   append,
@@ -46,7 +46,7 @@ export class Index {
     // Descend only through the exact folder segments accepted by the shared engine.
     let parents = [this.app.vault.getRoot()];
     for (const segment of profile.folder.split("/")) {
-      const { regex } = compilePattern(segment, "bracketed");
+      const { regex } = compile(segment, { mode: "bracketed" });
       parents = parents.flatMap((parent) =>
         parent.children.filter(
           (child): child is TFolder =>

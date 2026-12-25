@@ -11,9 +11,9 @@ importers:
       '@internationalized/date':
         specifier: ^3.12.4
         version: 3.12.4
-      '@karfekr/date-engine':
-        specifier: git+https://github.com/HamidRezaAshkiyan/persian-date-engine.git#8781ee53d7261babccccf43761faf13d18d6ec2b
-        version: https://codeload.github.com/HamidRezaAshkiyan/persian-date-engine/tar.gz/8781ee53d7261babccccf43761faf13d18d6ec2b
+      persian-date-engine:
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.6.11
@@ -287,10 +287,6 @@ packages:
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
-
-  '@karfekr/date-engine@https://codeload.github.com/HamidRezaAshkiyan/persian-date-engine/tar.gz/8781ee53d7261babccccf43761faf13d18d6ec2b':
-    resolution: {gitHosted: true, integrity: sha512-7gxD6r2Ua2VIAa9yjJvf7DLLYhHD8N5RecznzaD7gQBWw5G6PlHu4izytr5t8LEaWaX/MsHysLeBs4vHvthSUw==, tarball: https://codeload.github.com/HamidRezaAshkiyan/persian-date-engine/tar.gz/8781ee53d7261babccccf43761faf13d18d6ec2b}
-    version: 1.0.0
 
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
@@ -643,6 +639,10 @@ packages:
     resolution: {integrity: sha512-//nshmD55c46FuFw26xV/xFAaB5HF9Xdap7HJBBnrKdAd6/GxDBaNA1870O79+9ueg61cZLSVc+OaFlfmObYVQ==}
     engines: {node: '>= 14.16'}
 
+  persian-date-engine@1.0.1:
+    resolution: {integrity: sha512-BFMvjxrpj10D5jPXQwxOjwb1JOQn0h8X3J+QUD/HRZVB0H+85AvUYinS+M7W8wUzlgnqS+3JMZoCxFMh9HQqUw==}
+    engines: {node: '>=22.18.0'}
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -989,8 +989,6 @@ snapshots:
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
-  '@karfekr/date-engine@https://codeload.github.com/HamidRezaAshkiyan/persian-date-engine/tar.gz/8781ee53d7261babccccf43761faf13d18d6ec2b': {}
-
   '@marijn/find-cluster-break@1.0.4': {}
 
   '@rollup/rollup-android-arm-eabi@4.71.1':
@@ -1307,6 +1305,8 @@ snapshots:
   pathe@2.0.3: {}
 
   pathval@2.0.1: {}
+
+  persian-date-engine@1.0.1: {}
 
   picocolors@1.1.1: {}
 
