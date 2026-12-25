@@ -12,8 +12,8 @@ importers:
         specifier: ^3.12.4
         version: 3.12.4
       '@karfekr/date-engine':
-        specifier: file:vendor/karfekr-date-engine-1.0.0.tgz
-        version: file:vendor/karfekr-date-engine-1.0.0.tgz
+        specifier: git+https://github.com/HamidRezaAshkiyan/persian-date-engine.git#8781ee53d7261babccccf43761faf13d18d6ec2b
+        version: https://codeload.github.com/HamidRezaAshkiyan/persian-date-engine/tar.gz/8781ee53d7261babccccf43761faf13d18d6ec2b
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.6.11
@@ -288,8 +288,8 @@ packages:
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
-  '@karfekr/date-engine@file:vendor/karfekr-date-engine-1.0.0.tgz':
-    resolution: {integrity: sha512-FjmPqyvvGSmI50RzbyxhbT4GMkPM1lc7qhZYmJRvJyt/b1+yx9YmeWHNujvIdpSSgFrGAe7LMbC0W0Ef5I35Sw==, tarball: file:vendor/karfekr-date-engine-1.0.0.tgz}
+  '@karfekr/date-engine@https://codeload.github.com/HamidRezaAshkiyan/persian-date-engine/tar.gz/8781ee53d7261babccccf43761faf13d18d6ec2b':
+    resolution: {gitHosted: true, integrity: sha512-7gxD6r2Ua2VIAa9yjJvf7DLLYhHD8N5RecznzaD7gQBWw5G6PlHu4izytr5t8LEaWaX/MsHysLeBs4vHvthSUw==, tarball: https://codeload.github.com/HamidRezaAshkiyan/persian-date-engine/tar.gz/8781ee53d7261babccccf43761faf13d18d6ec2b}
     version: 1.0.0
 
   '@marijn/find-cluster-break@1.0.4':
@@ -989,7 +989,7 @@ snapshots:
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
-  '@karfekr/date-engine@file:vendor/karfekr-date-engine-1.0.0.tgz': {}
+  '@karfekr/date-engine@https://codeload.github.com/HamidRezaAshkiyan/persian-date-engine/tar.gz/8781ee53d7261babccccf43761faf13d18d6ec2b': {}
 
   '@marijn/find-cluster-break@1.0.4': {}
 
