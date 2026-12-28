@@ -3,8 +3,7 @@
     "name": "Persian Tasks"
   },
   "view": {
-    "day": "Persian Tasks",
-    "refresh": "Refresh tasks"
+    "day": "Persian Tasks"
   },
   "command": {
     "day": "Open Persian Tasks"
@@ -12,6 +11,7 @@
   "nav": {
     "previousDay": "Previous day",
     "nextDay": "Next day",
+    "goToToday": "Go to today",
     "openDailyNote": "Open daily note"
   },
   "toolbar": {

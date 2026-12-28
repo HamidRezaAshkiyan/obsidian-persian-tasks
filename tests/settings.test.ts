@@ -174,7 +174,9 @@ it("renders all settings on a single page without tabs and keeps a path draft ac
   ]);
   expect(enLinks[0].getAttribute("aria-label")).toBe("Plugin Documentation");
   expect(enLinks[1].getAttribute("aria-label")).toBe("Karfekr Website");
-  expect(enLinks[2].getAttribute("aria-label")).toBe("Karfekr Telegram Channel");
+  expect(enLinks[2].getAttribute("aria-label")).toBe(
+    "Karfekr Telegram Channel",
+  );
   expect(enLinks[3].getAttribute("aria-label")).toBe(
     "Obsidian Farsi Community",
   );
