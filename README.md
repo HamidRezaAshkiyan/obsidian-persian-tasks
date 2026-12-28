@@ -221,6 +221,23 @@ pnpm run build
 
 </div>
 
+### Publishing a new release
+
+1. Merge the changes intended for release into the default branch.
+2. Open **Actions → Publish new release → Run workflow** on the default branch.
+3. Enter a strictly newer stable version, such as `1.0.2` (without a `v`).
+4. The workflow updates the version metadata, validates the project and builds its output before atomically pushing the version commit and tag. It then dispatches the existing **Release plugin** workflow on that exact tag, waits for it, and verifies the three public assets.
+
+The workflow does not change `minAppVersion`; review compatibility changes in a pull request first. No additional repository secret is required. If a branch protection rule prevents the version commit, use the existing manual tag workflow after reviewing and merging the version bump instead.
+
+If the commit and tag were pushed but publication failed, inspect the release workflow first. To resume an unpublished tag without another version bump, dispatch the release workflow on the existing tag:
+
+```bash
+gh workflow run release.yml --ref 1.0.2
+```
+
+Once a release has published, use a new version for subsequent changes rather than replacing that tag.
+
 ### Project structure
 
 - `src/constants/` — view IDs, plugin IDs, minimum compatible API versions, defaults, icons
