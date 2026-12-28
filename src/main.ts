@@ -221,7 +221,7 @@ export default class PersianTasksPlugin extends Plugin {
       }
     };
     this.registerInterval(window.setInterval(tick, DAY_CHECK_INTERVAL_MS));
-    this.registerDomEvent(document, "visibilitychange", tick);
+    this.registerDomEvent(activeDocument, "visibilitychange", tick);
   }
 
   onunload(): void {

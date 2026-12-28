@@ -37,8 +37,8 @@ Persian Tasks does not try to replace Obsidian Tasks or rebuild a full vault-wid
 
 ## Installation
 
-1. Use **Obsidian 1.6.0 or newer** (desktop or mobile).
-2. Download `main.js`, `manifest.json`, and `styles.css` from the latest release of [obsidian-persian-tasks](https://github.com/karfekr/obsidian-persian-tasks/releases).
+1. Use **Obsidian 1.13.0 or newer** (desktop or mobile).
+2. Download `main.js`, `manifest.json`, and `styles.css` from the latest release of [obsidian-persian-tasks](https://github.com/HamidRezaAshkiyan/obsidian-persian-tasks/releases).
 3. Place them inside `.obsidian/plugins/persian-tasks/` in your vault.
 4. Reload Obsidian and enable **Persian Tasks** under **Settings → Community plugins**.
 5. Open **Settings → Persian Tasks**, select your language, and configure a daily-note profile (or keep Persian Calendar synchronization enabled if you already use Persian Calendar).
@@ -239,7 +239,7 @@ See [docs/smoke-test.md](docs/smoke-test.md) for the manual verification checkli
 
 Licensed under **GPL-3.0-only** — see [LICENSE](LICENSE). Pattern formatting, parsing, and validation use [persian-date-engine](https://github.com/karfekr/persian-date-engine) (GPL-3.0-only), shared with Persian Calendar. Calendar arithmetic uses [@internationalized/date](https://github.com/adobe/react-spectrum) under the Apache License 2.0.
 
-Bug reports, feature discussions, and pull requests are welcome on [GitHub](https://github.com/karfekr/obsidian-persian-tasks).
+Bug reports, feature discussions, and pull requests are welcome on [GitHub](https://github.com/HamidRezaAshkiyan/obsidian-persian-tasks).
 
 <div align="center">
 

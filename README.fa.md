@@ -39,8 +39,8 @@
 
 ## نصب
 
-1. از **ابسیدین <span dir="ltr">1.6.0</span> یا جدیدتر** (دسکتاپ یا موبایل) استفاده کنید.
-2. فایل‌های <code dir="ltr">main.js</code>، <code dir="ltr">manifest.json</code> و <code dir="ltr">styles.css</code> را از آخرین انتشار [obsidian-persian-tasks](https://github.com/karfekr/obsidian-persian-tasks/releases) دریافت کنید.
+1. از **ابسیدین <span dir="ltr">1.13.0</span> یا جدیدتر** (دسکتاپ یا موبایل) استفاده کنید.
+2. فایل‌های <code dir="ltr">main.js</code>، <code dir="ltr">manifest.json</code> و <code dir="ltr">styles.css</code> را از آخرین انتشار [obsidian-persian-tasks](https://github.com/HamidRezaAshkiyan/obsidian-persian-tasks/releases) دریافت کنید.
 3. آن‌ها را داخل پوشهٔ <code dir="ltr">.obsidian/plugins/persian-tasks/</code> در خزانهٔ خود قرار دهید.
 4. ابسیدین را دوباره بارگذاری کنید و افزونه را از مسیر <span dir="ltr">Settings → Community plugins</span> فعال نمایید.
 5. در تنظیمات افزونه زبان و پروفایل‌های یادداشت روزانه را تنظیم کنید (یا در صورت استفاده از تقویم فارسی، همگام‌سازی پروفایل را فعال نگه دارید).
@@ -251,7 +251,7 @@ pnpm run build
 
 تحت مجوز **<span dir="ltr">GPL-3.0-only</span>** — فایل [LICENSE](LICENSE) را ببینید. قالب‌بندی، تجزیه و اعتبارسنجی الگوها با [persian-date-engine](https://github.com/karfekr/persian-date-engine) (<span dir="ltr">GPL-3.0-only</span>) مشترک با تقویم فارسی و محاسبات تقویمی با [@internationalized/date](https://github.com/adobe/react-spectrum) (مجوز <span dir="ltr">Apache-2.0</span>) انجام می‌شود.
 
-گزارش باگ‌ها، پیشنهاد امکانات و <span dir="ltr">Pull Request</span>ها در [گیت‌هاب](https://github.com/karfekr/obsidian-persian-tasks) مورد استقبال هستند.
+گزارش باگ‌ها، پیشنهاد امکانات و <span dir="ltr">Pull Request</span>ها در [گیت‌هاب](https://github.com/HamidRezaAshkiyan/obsidian-persian-tasks) مورد استقبال هستند.
 
 </div>
 

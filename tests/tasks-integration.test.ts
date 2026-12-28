@@ -51,7 +51,7 @@ vi.mock("obsidian", () => {
       setCta() {
         return this;
       }
-      setWarning() {
+      setDestructive() {
         return this;
       }
       onClick(cb: () => void) {

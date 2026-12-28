@@ -203,8 +203,7 @@
 
 .pt-row__text--done {
   color: var(--text-muted);
-  text-decoration: line-through;
-  text-decoration-color: var(--text-faint);
+  text-decoration-line: line-through;
 }
 
 /* Reusable custom circular checkbox with integrated priority border.

@@ -117,20 +117,10 @@
   block-size: 18px;
 }
 
-.pt-settings-section-header {
-  margin-block: var(--size-4-5) var(--size-4-3);
-  padding-block-start: var(--size-4-4);
-  border-block-start: 1px solid var(--background-modifier-border);
-}
-
-.pt-settings-section-header h3 {
-  margin: 0 0 var(--size-4-1);
-}
-
-.pt-settings-section-desc {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
+.pt-settings-custom-row {
+  display: block;
+  padding: 0;
+  border: none;
 }
 
 .pt-settings-empty {
