@@ -48,7 +48,7 @@ vi.mock("obsidian", () => {
       this.buttonEl.classList.add("mod-cta");
       return this;
     }
-    setWarning() {
+    setDestructive() {
       this.buttonEl.classList.add("mod-warning");
       return this;
     }

@@ -39,7 +39,7 @@ export const MAX_FULL_INDENT_DEPTH = 3;
 
 export const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
   {
-    href: "https://github.com/karfekr/obsidian-persian-tasks",
+    href: "https://github.com/HamidRezaAshkiyan/obsidian-persian-tasks",
     title: "links.github",
     icon: "github",
   },

@@ -46,7 +46,8 @@ if (packageJson.version !== targetVersion) {
 
 // versions.json
 const newVersions = {
+  ...readJson(versionsPath),
   [targetVersion]: minAppVersion,
 };
 writeJson(versionsPath, newVersions, "\t");
-console.log("✔ versions.json replaced with latest version");
+console.log("✔ versions.json updated, preserving prior releases");

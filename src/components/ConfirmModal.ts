@@ -57,7 +57,7 @@ class ConfirmModal extends Modal {
     const confirm = new ButtonComponent(actions).setButtonText(
       this.opts.confirmLabel ?? t("modal.confirm"),
     );
-    if (this.opts.danger) confirm.setWarning();
+    if (this.opts.danger) confirm.setDestructive().setCta();
     else confirm.setCta();
     confirm.onClick(() => {
       this.onResult(true);

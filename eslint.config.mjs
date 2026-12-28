@@ -9,7 +9,7 @@ export default defineConfig(
   {
     files: ["src/**/*.{ts,mts,cts}"],
     languageOptions: { globals: globals.browser },
-    rules: { "no-console": "warn" },
+    rules: { "no-console": "warn", "obsidianmd/no-unsupported-api": "error" },
   },
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts}"],

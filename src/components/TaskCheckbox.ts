@@ -12,14 +12,14 @@ export type TaskCheckboxOptions = {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-function createCheckmarkSvg(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
+function createCheckmarkSvg(doc: Document): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, "svg");
   svg.setAttribute("class", "pt-check__mark");
   svg.setAttribute("viewBox", "0 0 12 12");
   svg.setAttribute("fill", "none");
   svg.setAttribute("aria-hidden", "true");
 
-  const path = document.createElementNS(SVG_NS, "path");
+  const path = doc.createElementNS(SVG_NS, "path");
   path.setAttribute("d", "M2.6 6.2L5 8.6L9.5 3.6");
   path.setAttribute("stroke", "currentColor");
   path.setAttribute("stroke-width", "1.75");
@@ -73,7 +73,7 @@ export function createTaskCheckbox(
     cls: "pt-check__box",
     attr: { "aria-hidden": "true" },
   });
-  visual.append(createCheckmarkSvg());
+  visual.append(createCheckmarkSvg(visual.ownerDocument));
 
   return { wrapper, input };
 }

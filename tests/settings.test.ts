@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { App, PluginManifest } from "obsidian";
+import type { App, PluginManifest, SettingDefinitionItem } from "obsidian";
 import { expect, it, vi } from "vitest";
 import PersianTasksPlugin, { SettingsTab } from "../src/main";
 import { installObsidianDomHelpers } from "./helpers/dom";
@@ -20,12 +20,18 @@ vi.mock("obsidian", () => {
   class Setting {
     label = "";
     value = "";
+    settingEl = document.createElement("div");
+    constructor(parent: HTMLElement) {
+      this.settingEl.classList.add("setting-item");
+      parent.append(this.settingEl);
+    }
     setName(name: string) {
       this.label = name;
       controls.set(name, this);
       return this;
     }
-    setClass() {
+    setClass(cls: string) {
+      this.settingEl.classList.add(...cls.split(" "));
       return this;
     }
     setDesc() {
@@ -94,7 +100,7 @@ vi.mock("obsidian", () => {
       this.buttonEl.classList.add("mod-cta");
       return this;
     }
-    setWarning() {
+    setDestructive() {
       this.buttonEl.classList.add("mod-warning");
       return this;
     }
@@ -116,7 +122,45 @@ vi.mock("obsidian", () => {
         this.app = app;
       }
     },
-    PluginSettingTab: class {},
+    PluginSettingTab: class {
+      containerEl!: HTMLElement;
+      private cleanups: (() => void)[] = [];
+      getSettingDefinitions(): SettingDefinitionItem[] {
+        return [];
+      }
+      update() {
+        for (const cleanup of this.cleanups) cleanup();
+        this.cleanups = [];
+        this.containerEl.replaceChildren();
+        const render = (
+          items: SettingDefinitionItem[],
+          parent: HTMLElement,
+        ) => {
+          for (const item of items) {
+            if ("type" in item) {
+              if (item.type === "group" || item.type === "list") {
+                const group = document.createElement("div");
+                if (item.cls) group.className = item.cls;
+                group.setAttribute("data-heading", item.heading ?? "");
+                parent.append(group);
+                render(item.items ?? [], group);
+              }
+              continue;
+            }
+            const row = new Setting(parent).setName(item.name);
+            if (item.render) {
+              const cleanup = item.render(row as never, {} as never);
+              if (typeof cleanup === "function") this.cleanups.push(cleanup);
+            }
+          }
+        };
+        render(this.getSettingDefinitions(), this.containerEl);
+      }
+      hide() {
+        for (const cleanup of this.cleanups) cleanup();
+        this.cleanups = [];
+      }
+    },
     ItemView: class {},
     TFile: class {},
     TFolder: class {},
@@ -148,11 +192,23 @@ it("renders all settings on a single page without tabs and keeps a path draft ac
   const root = document.createElement("div");
   Object.assign(tab, { containerEl: root });
 
-  tab.display();
-  expect(root.dir).toBe("ltr");
-  expect(root.firstElementChild?.classList.contains("pt-help-banner")).toBe(
-    true,
+  const definitions = tab.getSettingDefinitions();
+  const names = definitions.flatMap((item) =>
+    "type" in item && (item.type === "group" || item.type === "list")
+      ? (item.items ?? []).map((child) => child.name)
+      : "name" in item
+        ? [item.name]
+        : [],
   );
+  expect(names).toContain("Language");
+  expect(names).toContain("Daily folder pattern");
+  expect(names).toContain("Filename pattern");
+  expect(root.childElementCount).toBe(0);
+  tab.update();
+  expect(root.dir).toBe("ltr");
+  expect(
+    root.firstElementChild?.querySelector(".pt-help-banner"),
+  ).not.toBeNull();
   expect(root.querySelector(".pt-help-banner-title")?.textContent).toBe(
     "For help, bug reports or feedback",
   );
@@ -161,7 +217,7 @@ it("renders all settings on a single page without tabs and keeps a path draft ac
   );
   expect(enLinks).toHaveLength(4);
   expect(enLinks.map((a) => a.getAttribute("href"))).toEqual([
-    "https://github.com/karfekr/obsidian-persian-tasks",
+    "https://github.com/HamidRezaAshkiyan/obsidian-persian-tasks",
     "https://karfekr.ir",
     "https://t.me/karfekr",
     "https://t.me/ObsidianFarsi",
@@ -184,9 +240,16 @@ it("renders all settings on a single page without tabs and keeps a path draft ac
   expect(root.querySelector('[role="group"]')).toBeNull();
   expect(controls.get("Language")?.options?.fa).toBe("Persian");
   expect(controls.get("Daily folder pattern")).toBeDefined();
+  expect(root.querySelector("h3, h4")).toBeNull();
+  expect(
+    root.querySelector('[data-heading="Daily note profiles"]'),
+  ).not.toBeNull();
 
   tab.edit(original);
   controls.get("Daily folder pattern")?.change?.("Journal/[jYYYY]");
+  expect(root.querySelector(".pt-preview-box__text")?.textContent).toMatch(
+    /^Journal\/\d{4}\//,
+  );
 
   // Language control and profile editor remain visible together on the same page
   expect(controls.get("Language")).toBeDefined();
@@ -249,7 +312,7 @@ it("shows the Calendar-managed banner directly below sync settings without tabs"
   const root = document.createElement("div");
   Object.assign(tab, { containerEl: root });
 
-  tab.display();
+  tab.update();
   expect(root.querySelector(".pt-settings-tabs")).toBeNull();
   expect(controls.get("Language")).toBeDefined();
   expect(controls.get("Use Persian Calendar profiles")).toBeDefined();
@@ -274,7 +337,7 @@ it("updates social link aria-labels on locale change and unsubscribes on hide an
   const root = document.createElement("div");
   Object.assign(tab, { containerEl: root });
 
-  tab.display();
+  tab.update();
   const firstLink = root.querySelector<HTMLAnchorElement>(".pt-social-links a");
   expect(firstLink?.getAttribute("aria-label")).toBe("Plugin Documentation");
 
@@ -292,7 +355,7 @@ it("updates social link aria-labels on locale change and unsubscribes on hide an
   );
 
   // Re-display and verify plugin unload cleanup callback also unsubscribes
-  tab.display();
+  tab.update();
   const secondLink =
     root.querySelector<HTMLAnchorElement>(".pt-social-links a");
   expect(secondLink?.getAttribute("aria-label")).toBe("Plugin Documentation");
