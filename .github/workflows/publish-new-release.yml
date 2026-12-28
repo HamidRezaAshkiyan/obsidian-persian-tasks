@@ -1,0 +1,142 @@
+name: Publish new release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New stable version (e.g. 1.0.2, without v)"
+        required: true
+        type: string
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: prepare-release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare, test, tag, and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: write
+      checks: read
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+    steps:
+      - name: Require default branch
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo "::error::Select the default branch to publish a new release."
+            exit 1
+          fi
+
+      - name: Check out the selected commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Prepare the version metadata
+        run: |
+          node scripts/prepare-release.mjs "$RELEASE_VERSION"
+          if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_VERSION"; then
+            echo "::error::Tag $RELEASE_VERSION already exists. Existing releases are never replaced."
+            exit 1
+          else
+            result=$?
+            if [[ "$result" != 2 ]]; then
+              echo "::error::Could not verify the remote tag."
+              exit "$result"
+            fi
+          fi
+          node scripts/validate-release.mjs --tag "$RELEASE_VERSION"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting
+        run: pnpm run format:check
+
+      - name: Run linter
+        run: pnpm run lint
+
+      - name: Type check
+        run: pnpm run typecheck
+
+      - name: Run tests
+        run: pnpm test -- --run
+
+      - name: Build and verify production artifacts
+        run: |
+          pnpm run build
+          node scripts/validate-release.mjs --tag "$RELEASE_VERSION" --artifacts
+
+      - name: Commit and atomically push the version and tag
+        id: tag
+        run: |
+          remote_head=$(git ls-remote origin "refs/heads/$DEFAULT_BRANCH" | cut -f1)
+          if [[ "$remote_head" != "$GITHUB_SHA" ]]; then
+            echo "::error::The default branch changed while testing. Run again from the new HEAD."
+            exit 1
+          fi
+          git diff --check
+          git add manifest.json package.json versions.json styles.css
+          if ! git diff --quiet; then
+            echo "::error::The build changed unexpected tracked files."
+            exit 1
+          fi
+          git config user.name "Hamid Reza Ashkiyan"
+          git config user.email "38791873+HamidRezaAshkiyan@users.noreply.github.com"
+          git commit -m "chore(release): $RELEASE_VERSION"
+          git tag "$RELEASE_VERSION"
+          git push --atomic origin "HEAD:refs/heads/$DEFAULT_BRANCH" "refs/tags/$RELEASE_VERSION"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN pushes do not trigger other push workflows. Dispatch the
+      # existing publisher explicitly on the tag so provenance refers to the
+      # release commit, not the pre-bump commit that started this workflow.
+      - name: Dispatch the tagged release workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_VERSION"
+
+      - name: Wait for the release workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          run_id=""
+          for attempt in {1..18}; do
+            run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml \
+              --event workflow_dispatch \
+              --limit 20 --json databaseId,headSha,headBranch \
+              --jq "map(select(.headSha == \"$RELEASE_SHA\" and .headBranch == \"$RELEASE_VERSION\")) | first | .databaseId // empty")
+            if [[ -n "$run_id" ]]; then break; fi
+            sleep 5
+          done
+          if [[ -z "$run_id" ]]; then
+            echo "::error::Tag was pushed, but the publication run was not found. Check Actions and run release.yml on that tag if necessary."
+            exit 1
+          fi
+          gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status --interval 10
+          gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets,url \
+            --jq 'if .isDraft or .isPrerelease or ([.assets[].name] | sort) != ["main.js","manifest.json","styles.css"] then error("Release missing required public assets") else .url end'
